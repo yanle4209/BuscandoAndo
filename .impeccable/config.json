@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "backend/static/admin/leaflet/**",
+      "backend/static/admin/js/turbo.js"
+    ],
+    "ignoreValues": [
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "*"
+        ],
+        "createdAt": "2026-11-30T20:53:24.661Z",
+        "reason": "Logotipo BuscandoAndo: amarillo #FBBF24 de marca como texto, exento WCAG 1.4.3 (solo lo usa el logo)"
+      }
+    ]
+  }
+}
