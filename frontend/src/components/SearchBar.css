@@ -18,20 +18,20 @@
 
 .filter-group label {
   padding-left: 2px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-soft);
 }
 
 .filter-group select {
-  height: 40px;
+  height: 44px;
   max-width: 100%;
-  padding: 0 30px 0 10px;
+  padding: 0 30px 0 14px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   color: var(--ink);
   font-size: 13px;
   font-family: var(--font);
@@ -59,29 +59,27 @@
 .search-form {
   flex: 1 1 300px;
   min-width: 0;
+  /* El desplegable se cuelga de aqui y tiene que poder abrirse por
+     debajo del input sin que el layout de la barra se mueva. */
+  position: relative;
 }
 
+/* search-input del DESIGN.md: caja blanca, 1px de filete, PILL y
+   44px de alto (altura de referencia de Apple). */
 .search-input-wrapper {
   display: flex;
   align-items: center;
-  height: 40px;
+  height: 44px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   transition: border-color 0.3s, box-shadow 0.3s;
-  animation: searchGlow 2s ease-in-out;
 }
 
 .search-input-wrapper:focus-within {
   border-color: var(--yellow);
   box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.22);
-}
-
-@keyframes searchGlow {
-  0% { box-shadow: 0 0 0 rgba(251, 191, 36, 0); border-color: var(--border-strong); }
-  30% { box-shadow: 0 0 16px rgba(251, 191, 36, 0.45); border-color: var(--yellow); }
-  100% { box-shadow: 0 0 0 rgba(251, 191, 36, 0); border-color: var(--border-strong); }
 }
 
 .search-icon {
@@ -126,7 +124,7 @@
   color: var(--ink);
   font-family: var(--font);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
@@ -137,20 +135,178 @@
   background: var(--yellow-light);
 }
 
+/* ===== BORRAR LO ESCRITO =====
+   La ✕ vive DENTRO de la caja, pegada a "Buscar" y solo con texto
+   dentro: sin texto no hay nada que borrar y un ✕ flotando sobre el
+   placeholder solo ensucia. */
+.search-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-right: 6px;
+  padding: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  color: var(--grey);
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.search-clear svg {
+  width: 13px;
+  height: 13px;
+}
+
+.search-clear:hover {
+  color: var(--ink);
+  border-color: var(--yellow);
+  background: var(--yellow-light);
+}
+
+.search-clear:focus-visible {
+  outline: 2px solid var(--yellow-ink);
+  outline-offset: 1px;
+}
+
+/* ===== DESPLEGABLE: RECIENTES Y SUGERENCIAS =====
+   Flota justo debajo de la caja, sin empujar la barra (la barra es
+   fija bajo la cabecera: cualquier alto nuevo empujaria los selectores
+   al cambiar de estado). */
+.sug {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px 0;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lift);
+}
+
+.sug-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sug-fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  background: none;
+  border: none;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sug-fila--activo {
+  background: rgba(251, 191, 36, 0.18);
+}
+
+.sug-fila:focus-visible {
+  outline: 2px solid var(--yellow-ink);
+  outline-offset: -2px;
+}
+
+.sug-icono {
+  width: 15px;
+  height: 15px;
+  color: var(--grey);
+  flex-shrink: 0;
+}
+
+.sug-texto {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* La correccion es la fila que explica todo lo demas: va en dorado y
+   en negrita, que es como se lee una pregunta. */
+.sug-texto--correccion {
+  font-weight: var(--weight-strong);
+  color: var(--yellow-ink);
+}
+
+.sug-nota {
+  font-size: 11px;
+  color: var(--grey);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sug-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 8px 12px 4px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* El primer titulo no lleva filete: no hay nada encima que separar. */
+.sug > .sug-titulo:first-child,
+.sug > .sug-lista:first-child + .sug-titulo {
+  margin-top: 0;
+  border-top: none;
+}
+
+.sug-borrar {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--yellow-ink);
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sug-linea {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
 /* ===== MI UBICACION ===== */
 .geo-btn {
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 40px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 16px;
   background: var(--yellow);
   border: 1px solid var(--yellow);
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   color: var(--ink);
   font-family: var(--font);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;

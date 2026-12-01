@@ -44,7 +44,9 @@
    (sin filete ni subrayado). El amarillo casi no contrasta con el
    blanco, pero es marca: WCAG exime a los logotipos de la norma de
    contraste (1.4.3). */
+/* impeccable-disable low-contrast: logotipo de marca, exento WCAG 1.4.3 */
 .right-brand-accent {
+  /* impeccable-disable low-contrast: logotipo de marca, exento WCAG 1.4.3 */
   color: var(--yellow);
   background: none;
 }
@@ -62,12 +64,12 @@
   border: 1px solid var(--yellow);
   color: var(--yellow-ink);
   padding: 6px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   cursor: pointer;
   font-family: var(--font);
-  transition: all 0.2s;
+  transition: background 0.2s, color 0.2s;
 }
 
 .contact-link:hover {
@@ -121,6 +123,8 @@
 
 .right-brand-title {
   font-size: 42px;
+  /* Logo de marca: se mantiene su peso original (es identidad, no
+     tipografia de interfaz; los logotipos estan exentos del sistema). */
   font-weight: 800;
   color: var(--brown);
   letter-spacing: 2px;
@@ -138,7 +142,7 @@
 
 .right-section-header h2 {
   font-size: 17px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   color: var(--ink-soft);
   margin: 0;
 }
@@ -219,7 +223,7 @@
 .error-red__titulo {
   color: var(--ink);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   margin: 0;
 }
 
@@ -234,11 +238,11 @@
   color: var(--ink);
   border: 1px solid var(--border-strong);
   padding: 8px 22px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.2s, border-color 0.2s;
 }
 
 .error-red__btn:hover {
@@ -283,32 +287,24 @@
   flex-direction: column;
   padding: 0;
   background: var(--surface);
-  /* Mismo borde NEGRO y mismo radio que .biz-card: al terminar la
+  /* Mismo filete hairline y mismo radio que .biz-card: al terminar la
      carga, la tarjeta real no cambia ni un pixel. */
-  border: 1px solid #000;
-  border-radius: 6px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
   overflow: hidden;
   /* No hereda el hover de .biz-card: un esqueleto no es clicable. */
   cursor: default;
 }
 
-/* Base de todos los trozos: gris clarito con un destello que barre de
-   izquierda a derecha (background-position, no un elemento extra). */
+/* Base de todos los trozos: gris clarito con un pulso de opacidad.
+   Sin degradado barrido: el DESIGN.md no admite gradients decorativos
+   y el pulso plano comunica "cargando" igual de bien. */
 .skeleton-card__cover,
 .skeleton-card__line,
 .skeleton-card__open,
 .skeleton-card__footer {
   background-color: #ecead9;
-  background-image: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.9) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  background-repeat: no-repeat;
-  background-size: 45% 100%;
-  background-position: -60% 0;
-  animation: skeleton-shimmer 1.3s ease-in-out infinite;
+  animation: skeletonPulse 1.4s ease-in-out infinite;
 }
 
 /* Portada: la misma caja (y los mismos márgenes a sangre) que la
@@ -360,12 +356,12 @@
   border-top: 1px solid var(--border);
 }
 
-@keyframes skeleton-shimmer {
-  from { background-position: -60% 0; }
-  to { background-position: 160% 0; }
+@keyframes skeletonPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
 
-/* Quien pide menos movimiento no lleva destello: el bloque se queda
+/* Quien pide menos movimiento no lleva pulso: el bloque se queda
    plano, que sigue leyéndose como "cargando". */
 @media (prefers-reduced-motion: reduce) {
   .skeleton-card__cover,
@@ -373,7 +369,6 @@
   .skeleton-card__open,
   .skeleton-card__footer {
     animation: none;
-    background-image: none;
   }
 }
 
@@ -388,7 +383,7 @@
   bottom: 6px;
   z-index: 5;
   font-family: var(--font);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.4px;
   /* Gris de 4,5:1 sobre blanco. Estaba --ink-soft con opacity 0.4:
     1,9:1, ilegible (Lighthouse lo marcaba en color-contrast) — y el
@@ -429,9 +424,9 @@
   color: var(--ink);
   font-family: var(--font);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   padding: 5px 14px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -481,7 +476,7 @@
 
 .fase-banner__titulo {
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   color: var(--brown);
 }
 
@@ -504,9 +499,9 @@
   color: var(--ink);
   font-family: var(--font);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   padding: 7px 14px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -534,7 +529,7 @@
 
 .fase-banner__ok {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   color: var(--green);
 }
 
@@ -566,7 +561,7 @@
 
 .modal-contact-title {
   font-size: 22px;
-  font-weight: 800;
+  font-weight: var(--weight-display);
   color: var(--ink);
   margin: 0 0 8px;
 }
@@ -688,11 +683,11 @@
   color: var(--ink);
   border: 1px solid var(--border-strong);
   padding: 8px 22px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background 0.2s, border-color 0.2s;
 }
 
 .pagination-btn:hover:not(:disabled) {
@@ -709,7 +704,7 @@
 .pagination-info {
   color: var(--ink-soft);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 400;
 }
 
 /* ===== MOBILE ===== */
@@ -780,4 +775,200 @@
   .right-portada {
     min-height: 60vh;
   }
+}
+
+/* ===== CONTEXTO DE LA BUSQUEDA =====
+   "Buscando en X · radio 5 km · Categoría". Es la respuesta a la
+   pregunta que primero se hace quien no encuentra lo suyo: ¿sobre
+   QUE estoy mirando esto? La rejilla por si sola no lo dice. */
+.busqueda-donde {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.busqueda-donde strong {
+  color: var(--brown);
+  font-weight: var(--weight-strong);
+}
+
+.busqueda-donde__sep {
+  margin: 0 7px;
+  color: var(--border-strong);
+}
+
+/* Erratas perdonadas en vivo: mismo sitio que la linea de contexto,
+   pero en dorado — es un matiz sobre lo que se esta viendo, no el
+   contexto en si. */
+.busqueda-nota {
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--yellow-ink);
+}
+
+/* ===== CHIPS DE FILTRO ACTIVO =====
+   Quitar un filtro tiene que costar UN clic y sin ir a la barra: el
+   chip es el propio filtro con su ✕. El radio NO es chip porque no
+   es quitable (5 km fijo en las dos plataformas) — vive en la linea
+   de contexto. */
+.busqueda-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.chip:hover {
+  border-color: var(--yellow);
+  background: rgba(251, 191, 36, 0.15);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--yellow-ink);
+  outline-offset: 1px;
+}
+
+.chip__x {
+  font-size: 11px;
+  color: var(--grey);
+}
+
+.chip:hover .chip__x {
+  color: var(--ink);
+}
+
+/* ===== SIN RESULTADOS: CAMINOS DE SALIDA =====
+   Mismo dibujo que .error-red (carta con filete discontinuo a todo lo
+   ancho de la rejilla) para que cambiar de estado no mueva la
+   maquetaria. Lo que cambia es lo que ofrece: correccion, rutas y la
+   salida de quitar filtros. */
+.sin-panel {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 420px;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.sin-panel__titulo {
+  margin: 0;
+  font-size: 18px;
+  font-weight: var(--weight-strong);
+  color: var(--ink);
+  /* Un texto tecleado largo no tiene que romper la carta en dos. */
+  overflow-wrap: anywhere;
+}
+
+.sin-panel__texto {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.sin-panel__espera {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--grey);
+}
+
+/* La pregunta «¿quisiste decir…?» va resaltada: es la unica cosa de
+   la pantalla que responde al tecleo de alguien. */
+.sin-correccion {
+  padding: 9px 18px;
+  background: var(--yellow);
+  border: none;
+  border-radius: 999px;
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sin-correccion:hover {
+  background: var(--yellow-light);
+}
+
+.sin-correccion:focus-visible {
+  outline: 2px solid var(--yellow-ink);
+  outline-offset: 2px;
+}
+
+.sin-rutas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.sin-rutas__sub {
+  font-size: 11px;
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.sin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 660px;
+}
+
+.chip--ruta {
+  padding: 6px 13px;
+  font-size: 13px;
+}
+
+.sin-quitar {
+  margin-top: 6px;
+  padding: 9px 18px;
+  background: var(--yellow);
+  border: none;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.sin-quitar:hover {
+  background: var(--yellow-light);
+}
+
+.sin-quitar:focus-visible {
+  outline: 2px solid var(--yellow-ink);
+  outline-offset: 2px;
 }

@@ -7,6 +7,7 @@ import CorrectionModal from '../components/CorrectionModal';
 import HeroCollage from '../components/HeroCollage';
 import MapOverlay from '../components/MapOverlay';
 import { claveCabecera } from '../municipios';
+import { guardarReciente, normalizar, recientes } from '../busquedas';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import './Home.css';
@@ -337,6 +338,11 @@ export default function Home() {
   const [totalResults, setTotalResults] = useState(0);
   const [municipioClave, setMunicipioClave] = useState('');
   const [cabeceras, setCabeceras] = useState([]);
+  // Salidas para cuando los resultados vienen vacios (y el
+  // «¿quisiste decir…?»): salen del MISMO endpoint que el desplegable
+  // de la barra, pero pedido AQUI, una vez visto que no hay nada.
+  // null = no hace falta / todavia no hay respuesta.
+  const [ayudas, setAyudas] = useState(null);
   // Las categorias se piden AQUI y no en SearchBar: esa barra esta
   // montada DOS veces (escritorio y movil, una oculta por CSS) y cada
   // instancia hacia su propia peticion a /categories/ — dos idas y
@@ -580,6 +586,32 @@ export default function Home() {
   }, [fetchBusinesses, estado.haBuscado, estado.pagina, revision]);
 
   // ------------------------------------------------------------------
+  // Las salidas de "sin resultados". Se piden SOLO cuando ya se vio el
+  // vacio (sin texto no hay nada que corregir ni sugerir: ahi manda el
+  // historial del propio dispositivo). Es la misma llamada que hace el
+  // desplegable de la barra, pero a demanda: una sola por consulta
+  // fallida, sin retardo y sin colar nada en las metricas.
+  // ------------------------------------------------------------------
+  useEffect(() => {
+    const vacio = estado.haBuscado && Boolean(estado.punto)
+      && Boolean(estado.filters.text)
+      && !loading && !errorRed && totalResults === 0;
+    if (!vacio) {
+      setAyudas(null);
+      return undefined;
+    }
+    let vivo = true;
+    const { lat, lng } = estado.punto;
+    api.get('/businesses/sugerencias/', {
+      params: { text: estado.filters.text, lat, lng },
+    })
+      .then(({ data }) => { if (vivo) setAyudas(data); })
+      .catch(() => { if (vivo) setAyudas(null); });
+    return () => { vivo = false; };
+  }, [estado.haBuscado, estado.punto, estado.filters.text,
+      loading, errorRed, totalResults]);
+
+  // ------------------------------------------------------------------
   // Portada: ya no se piden destacados sin buscar (R4.1 retirado); los
   // destacados solo salen de una busqueda (dentro de la rejilla de
   // resultados). Lo
@@ -668,7 +700,15 @@ export default function Home() {
     return () => clearInterval(id);
   }, [estado.haBuscado, correctionBiz, showContact]);
 
-  const handleSearch = (parcial) => dispatch({ type: 'buscar', parcial });
+  const handleSearch = (parcial) => {
+    dispatch({ type: 'buscar', parcial });
+    // Lanzada la busqueda, lo tecleado pasa al historial del
+    // DISPOSITIVO (localStorage): es con lo que el desplegable de la
+    // barra rellena "tus busquedas recientes". Un "Ver todo" sin texto
+    // no es algo que nadie quiera repetir, asi que no entra.
+    const texto = (parcial.text !== undefined ? parcial.text : estado.filters.text) || '';
+    if (texto.trim()) guardarReciente(texto);
+  };
 
   // Reintenta la consulta que fallo. Sube el contador de revision, que
   // esta en las dependencias del efecto que consulta: no hay que repetir
@@ -751,12 +791,11 @@ export default function Home() {
   };
 
   const sinPunto = !estado.punto;
-  const sinResultados = !loading
-    && !errorRed
-    && businesses.length === 0
-    && searchFeatured.length === 0
-    && searchVideoAds.length === 0
-    && searchAds.length === 0;
+  // Cero FICHAS que coincidan con lo buscado. Se mira el contador de
+  // resultados y no la rejilla: los anuncios NO son resultados, y
+  // antes un anuncio rellenaba el hueco vacio y el mensaje de salida
+  // ("¿y ahora que hago?") no llegaba a verse nunca.
+  const ceroFichas = !loading && !errorRed && totalResults === 0;
 
   // La fila rota por pagina (peticion del usuario: "que cada destacado
   // aparezca en las paginas de resultados"): pagina 1 el primero, pagina
@@ -803,12 +842,108 @@ export default function Home() {
     ? 'Elige tu municipio o activa tu ubicación para empezar'
     : null;
 
+  // Quien ocupa la celda (destacado > video > imagen) sigue aqui con
+  // cero resultados: "un negocio que pago nunca pierde su celda". Lo
+  // que SI cambia es donde se pinta — la carta de caminos entra PRIMERO
+  // y ocupa una fila entera, y la celda queda debajo, sin dejar un
+  // hueco vacio a su derecha.
+  const hayCelda = Boolean(destacadoMostrado || videoMostrado
+    || anuncioMostrado);
+  const hayFiltros = Boolean(estado.filters.text || estado.filters.category);
+  // Con filtros encima y cero fichas -> caminos de salida: hay algo que
+  // corregir y algo que quitar. Sin filtros no hay nada de eso y manda
+  // el overlay de siempre, pero SOLO si tampoco hay celda (con celda,
+  // la celda es lo que se ve, como hasta ahora).
+  const panelCaminos = ceroFichas && hayFiltros;
+  const overlayVacio = ceroFichas && !hayFiltros && !hayCelda;
+
   // Municipio del selector, para el copy del hero ("Destacados en Moca").
   // Con GPS sin municipio se queda vacio y el hero dice "cerca de ti".
   const lugar = useMemo(() => {
     const cab = cabeceras.find((c) => claveCabecera(c) === municipioClave);
     return cab ? cab.municipio : '';
   }, [cabeceras, municipioClave]);
+
+  // Donde se esta buscando. Con el mismo criterio que las metricas (la
+  // cabecera mas cercana del padron) para que lo que dice la barra y lo
+  // que cuenta el backend sean la misma cosa. Muy lejos de cualquier
+  // cabecera — o con el padron sin cargar — se dice "tu zona" antes que
+  // inventar un municipio.
+  const donde = useMemo(() => {
+    if (!estado.punto) return '';
+    let mejor = null;
+    cabeceras.forEach((cab) => {
+      const d = distanciaKm(estado.punto, cab);
+      if (!mejor || d < mejor.d) mejor = { cab, d };
+    });
+    if (!mejor) return 'tu zona';
+    if (mejor.d <= 0.05) return mejor.cab.municipio;
+    if (mejor.d <= RADIO_KM) return `cerca de ${mejor.cab.municipio}`;
+    return 'tu zona';
+  }, [estado.punto, cabeceras]);
+
+  // El nombre de la categoria para poder escribirlo en la linea de
+  // contexto: sin esto habria que decir "categoría 7" o no decir nada.
+  const categoriaNombre = useMemo(() => {
+    if (!estado.filters.category) return '';
+    const cat = categories.find(
+      (c) => String(c.id) === String(estado.filters.category)
+        || c.slug === estado.filters.category,
+    );
+    return cat ? cat.name : '';
+  }, [categories, estado.filters.category]);
+
+  // Los caminos que se ofrecen cuando no hay resultados: lo parecido
+  // que encontro el backend (fichas, categorias y lo que mas se busca),
+  // las busquedas del propio visitante y — cuando aun asi quedan pocos
+  // (o no hay texto, que es cuando no existe nada de lo anterior) —
+  // cambiarse de categoria. La regla: NUNCA repetir lo tecleado como
+  // si fuera un camino nuevo.
+  const rutas = useMemo(() => {
+    const salida = [];
+    const vistos = new Set();
+    const meter = (texto, extra) => {
+      const clave = normalizar(texto);
+      if (!clave || vistos.has(clave)) return;
+      // Una fila de TEXTO igual a lo tecleado no lleva a ninguna
+      // parte. La de categoria si: al clicar se limpia el texto y se
+      // aplica el filtro, que es justo lo que no habia funcionado.
+      if (!extra && clave === normalizar(estado.filters.text)) return;
+      vistos.add(clave);
+      salida.push({ texto, ...extra });
+    };
+    (ayudas?.negocios || []).forEach((n) => meter(n.texto));
+    (ayudas?.categorias || []).forEach((c) => meter(c.texto, { category: c.id }));
+    (ayudas?.populares || []).forEach((t) => meter(t));
+    recientes().slice(0, 3).forEach((t) => meter(t));
+    // Ultimo recurso, y TAMBIEN la unica salida cuando el texto viene
+    // vacio: sin texto no hay correccion ni termino popular que
+    // ofrecer, y quedarse sin caminos seria dejarle en un callejon.
+    if (!estado.filters.text || salida.length < 4) {
+      categories
+        .filter((c) => String(c.id) !== String(estado.filters.category))
+        .slice(0, 6)
+        .forEach((c) => meter(c.name, { category: c.id }));
+    }
+    return salida.slice(0, 8);
+  }, [ayudas, categories, estado.filters.text, estado.filters.category]);
+
+  // Erratas en servicio: si hay resultados pero NI UNO de ellos
+  // contiene lo tecleado tal cual, ha entrado la tolerancia a erratas
+  // (o ha casado por descripcion) y conviene decirlo. Se mira en los
+  // campos que busca el backend (nombre, categoria y las dos
+  // descripciones), ya normalizados: sin tildes a mano.
+  const parecido = useMemo(() => {
+    const texto = normalizar(estado.filters.text);
+    const palabras = texto.split(' ').filter((t) => t.length >= 4);
+    if (!palabras.length || loading || totalResults === 0) return false;
+    return !businesses.some((biz) => {
+      const campos = normalizar([
+        biz.name, biz.category_name, biz.short_description, biz.description,
+      ].filter(Boolean).join(' '));
+      return palabras.every((palabra) => campos.includes(palabra));
+    });
+  }, [estado.filters.text, businesses, loading, totalResults]);
 
   const searchProps = {
     filters: estado.filters,
@@ -819,8 +954,10 @@ export default function Home() {
     municipioClave,
     onMunicipio: elegirMunicipio,
     categories,
+    // Centro del circulo activo: con el, las sugerencias de la barra
+    // se recortan al MISMO radio que la busqueda (5 km).
+    punto: estado.punto,
   };
-
   return (
     // <main> (y no un div): da el landmark de contenido principal y
     // el id que apunta el "Saltar al contenido". La clase manda en el
@@ -882,6 +1019,55 @@ export default function Home() {
           <>
             <div className="right-section-header">
               <h2>{loading ? 'Buscando...' : `${totalResults} resultado${totalResults !== 1 ? 's' : ''}`}</h2>
+              {/* La linea de contexto: DONDE se mira y con QUE filtro.
+                  La rejilla por si sola no lo dice, y es la pregunta
+                  que primero se hace quien no encuentra lo suyo. */}
+              <p className="busqueda-donde">
+                Buscando en <strong>{donde}</strong>
+                <span className="busqueda-donde__sep" aria-hidden="true">·</span>
+                radio {RADIO_KM} km
+                <span className="busqueda-donde__sep" aria-hidden="true">·</span>
+                {categoriaNombre || 'Todas las categorías'}
+              </p>
+              {/* Filtros activos, en forma de chips que se quitan de un
+                  clic: filtrar DESPUES de buscar es editar la barra de
+                  texto, cambiar el select o quitar esto. */}
+              {(estado.filters.text || estado.filters.category) && (
+                <div className="busqueda-chips" role="group" aria-label="Filtros activos">
+                  {estado.filters.text && (
+                    <button
+                      type="button"
+                      className="chip"
+                      onClick={() => handleSearch({ text: '' })}
+                    >
+                      «{estado.filters.text}»
+                      <span className="chip__x" aria-hidden="true">✕</span>
+                      <span className="sr-only">Quitar el texto buscado</span>
+                    </button>
+                  )}
+                  {estado.filters.category && (
+                    <button
+                      type="button"
+                      className="chip"
+                      onClick={() => handleSearch({ category: '' })}
+                    >
+                      {categoriaNombre || 'Categoría'}
+                      <span className="chip__x" aria-hidden="true">✕</span>
+                      <span className="sr-only">Quitar el filtro de categoría</span>
+                    </button>
+                  )}
+                </div>
+              )}
+              {/* Erratas perdonadas EN VIDA: si hay resultados pero ni
+                  uno contiene lo tecleado tal cual, lo que se enseña es
+                  lo mas parecido que encontro el buscador. Sin esta linea
+                  parecia que el buscador habia encontrado otra cosa. */}
+              {parecido && (
+                <p className="busqueda-nota">
+                  Mostrando lo más parecido a «{estado.filters.text}» —
+                  las erratas y las tildes no cortan por aquí.
+                </p>
+              )}
             </div>
             <div className="right-results-scroll">
               {/* Esqueleto mientras responde la API: 15 huecos (POR_PAGINA),
@@ -914,6 +1100,70 @@ export default function Home() {
                         dentro de los 5 km (a1); no se pinta mientras
                         carga, para no ver el de la consulta anterior
                         saltando. */}
+                    {/* Caminos de salida: PRIMERO en el DOM, para que la
+                        rejilla le dedique una fila entera. La celda
+                        pagada (destacado > video > imagen) sigue
+                        saliendo debajo: la carta no la esconde. */}
+                    {panelCaminos && (
+                      <div className="sin-panel" role="status">
+                        <h3 className="sin-panel__titulo">
+                          {estado.filters.text
+                            ? `Sin resultados para «${estado.filters.text}»`
+                            : 'Sin resultados con este filtro'}
+                        </h3>
+                        <p className="sin-panel__texto">
+                          Buscamos a {RADIO_KM} km de {donde}
+                          {categoriaNombre ? ` en ${categoriaNombre}` : ''}.
+                        </p>
+
+                        {/* La correccion va por DELANTE de todo: es la
+                            unica respuesta a "pero si lo escribi bien". */}
+                        {ayudas?.correccion && (
+                          <button
+                            type="button"
+                            className="sin-correccion"
+                            onClick={() => handleSearch({ text: ayudas.correccion })}
+                          >
+                            ¿Quisiste decir <strong>«{ayudas.correccion}»</strong>?
+                          </button>
+                        )}
+
+                        {estado.filters.text && !ayudas && (
+                          <p className="sin-panel__espera">
+                            Mirando que más se parece a lo que buscabas…
+                          </p>
+                        )}
+
+                        {rutas.length > 0 && (
+                          <div className="sin-rutas">
+                            <span className="sin-rutas__sub">Prueba con</span>
+                            <div className="sin-chips">
+                              {rutas.map((r) => (
+                                <button
+                                  key={`${r.category != null ? `cat-${r.category}` : 'texto'}-${r.texto}`}
+                                  type="button"
+                                  className="chip chip--ruta"
+                                  onClick={() => (r.category != null
+                                    ? handleSearch({ text: '', category: r.category })
+                                    : handleSearch({ text: r.texto, category: '' }))}
+                                >
+                                  {r.texto}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          className="sin-quitar"
+                          onClick={() => handleSearch({ text: '', category: '' })}
+                        >
+                          Quitar los filtros y ver todo en {donde}
+                        </button>
+                      </div>
+                    )}
+
                     {destacadoMostrado && (
                       <BusinessCard
                         key={destacadoMostrado.id || destacadoMostrado.slug}
@@ -959,9 +1209,10 @@ export default function Home() {
                           Reintentar
                         </button>
                       </div>
-                    ) : sinResultados ? (
-                      // 0 destacadas + 0 normales -> overlay en vez de
-                      // "No se encontraron negocios" (DISENO.md a1 / m2).
+                    ) : overlayVacio ? (
+                      // Hueco del todo vacio -> overlay de portada en
+                      // vez de "No se encontraron negocios"
+                      // (DISENO.md a1 / m2).
                       <div className="sin-resultados">
                         <MapOverlay visible hint={avisoSinPunto} />
                       </div>
@@ -985,7 +1236,7 @@ export default function Home() {
               {/* Pagination */}
               {/* Sin paginacion mientras carga: si no, los botones de la
                   pagina anterior quedaban activos debajo de los esqueletos. */}
-              {!loading && totalPages > 1 && !sinResultados && (
+              {!loading && totalPages > 1 && (
                 <div className="pagination">
                   <button className="pagination-btn" disabled={estado.pagina <= 1} onClick={() => handlePageChange(estado.pagina - 1)}>Anterior</button>
                   <span className="pagination-info">{estado.pagina} / {totalPages}</span>
