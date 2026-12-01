@@ -50,10 +50,11 @@ from .levantamiento import ESTADOS_VALIDOS, LIMITE_ENVIOS_POR_MINUTO, _ip
 from .models import Anuncio, Business, Correction, Cobro, Colaborador, Envio, Pospuesto, SlugAntiguo
 from .pendientes import faltantes_de
 from .serializers import compute_operational_status
-from uso.models import UsoDiario
+from uso.models import TerminoDia, UsoDiario
 
 BUSINESSES_URL = '/api/businesses/'
 FEATURED_BY_SEARCH_URL = '/api/businesses/featured-by-search/'
+SUGERENCIAS_URL = '/api/businesses/sugerencias/'
 ANUNCIOS_URL = '/api/anuncios/'
 INTERES_URL = '/api/interes/'
 CORRECTIONS_URL = '/api/corrections/'
@@ -6367,3 +6368,233 @@ class Abierto24HorasTests(TestCase):
     def test_es_un_estado_valido_para_el_levantamiento(self):
         """El endpoint de completar/levantar acepta el nuevo slug."""
         self.assertIn('abierto-24', ESTADOS_VALIDOS)
+
+
+class SugerenciasApiTests(TestCase):
+    """``GET /api/businesses/sugerencias/``: el desplegable de la barra.
+
+    La barra pide sugerencias mientras se teclea (con retardo) y con
+    ellas enseña tres cosas: lo que ya casara, con que corregir una
+    errata y — cuando no hay nada — que otros caminos existen.
+
+    Lo que hay que proteger:
+
+    1. sin texto no se devuelve nada (entonces manda el historial del
+       propio usuario, que es cosa del frontend);
+    2. lo que casa, casa con las MISMAS reglas tolerantes del listado
+       (tildes, orden y erratas), ni mas ni menos;
+    3. una errata de verdad se corrige y se dice («¿quisiste decir…?»),
+       mientras que una palabra que ya esta — o un ruido parecido — no
+       se toca;
+    4. radio, fase y estado publicado mandan igual que en el listado;
+    5. una sugerencia NO es una consulta: no cuenta metricas.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.publicado = PublicationStatus.objects.create(
+            name='Publicado', slug='publicado')
+        cls.borrador = PublicationStatus.objects.create(
+            name='Borrador', slug='borrador')
+        cls.category = Category.objects.create(
+            name='Panaderias', slug='panaderias-sug')
+        cls.op_status = OperationalStatus.objects.create(
+            name='Abierto', slug='abierto')
+
+    def negocio(self, name, *, publicacion=None, lat=MOCA_LAT,
+                lng=MOCA_LNG):
+        biz = Business.objects.create(
+            name=name,
+            description=f'Descripcion de {name}',
+            short_description=name,
+            category=self.category,
+            publication_status=publicacion or self.publicado,
+            operational_status=self.op_status,
+        )
+        BusinessLocation.objects.create(
+            business=biz, municipality='Moca', province='Espaillat',
+            latitude=lat, longitude=lng,
+        )
+        return biz
+
+    def get(self, **params):
+        return self.client.get(SUGERENCIAS_URL, params).json()
+
+    # ------------------------------------------------------------------
+    # Vacio
+    # ------------------------------------------------------------------
+    def test_sin_texto_no_sugiere_nada(self):
+        """Sin teclear no hay sugerencias: manda el historial local."""
+        self.negocio('Panaderia La Paz')
+
+        self.assertEqual(self.get(), {
+            'correccion': None, 'negocios': [],
+            'categorias': [], 'populares': [],
+        })
+
+    def test_un_texto_de_letra_sola_tampoco(self):
+        """Con dos caracteres no se pinta nada (y no se paga la consulta)."""
+        self.assertEqual(self.get(text='  '), {
+            'correccion': None, 'negocios': [],
+            'categorias': [], 'populares': [],
+        })
+
+    # ------------------------------------------------------------------
+    # Lo que ya casa
+    # ------------------------------------------------------------------
+    def test_enseña_el_nombre_que_ya_casa(self):
+        self.negocio('Panaderia La Paz')
+
+        data = self.get(text='pan')
+
+        self.assertEqual(
+            [(b['texto'], bool(b['slug'])) for b in data['negocios']],
+            [('Panaderia La Paz', True)],
+        )
+
+    def test_sin_coordenadas_sigue_sugiriendo(self):
+        """La barra puede pedir sugerencias antes de fijar punto (R1.1
+        lo evita en la busqueda, aqui no hay radio que aplicar)."""
+        self.negocio('Panaderia La Paz')
+
+        data = self.get(text='pan')
+
+        self.assertEqual(len(data['negocios']), 1)
+
+    def test_el_orden_es_de_mas_a_menos_parecido(self):
+        """Lo que empieza por lo tecleado, por delante de lo que solo
+        lo lleva en medio (la misma regla de relevancia del listado)."""
+        self.negocio('Mercado Pan Nuevo')
+        self.negocio('Pan Rayado')
+
+        data = self.get(text='pan')
+
+        self.assertEqual(
+            [b['texto'] for b in data['negocios']],
+            ['Pan Rayado', 'Mercado Pan Nuevo'],
+        )
+
+    # ------------------------------------------------------------------
+    # Erratas
+    # ------------------------------------------------------------------
+    def test_corrige_la_errata_y_la_dice(self):
+        """«panadeira» (errata real, 0.889) se corrige a «panaderia»."""
+        self.negocio('Panaderia La Paz')
+
+        data = self.get(text='panadeira', lat=MOCA_LAT, lng=MOCA_LNG)
+
+        self.assertEqual(data['correccion'], 'panaderia')
+
+    def test_no_corrige_lo_que_ya_esta(self):
+        """Si la palabra esta, no hay «¿quisiste decir?» que ofrecer."""
+        self.negocio('Panaderia La Paz')
+
+        self.assertIsNone(self.get(text='panaderia')['correccion'])
+
+    def test_no_corrige_un_ruido_parecido(self):
+        """«pnaadeira» (0.778, por debajo del umbral) no es errata: es
+        ruido. Corregirla inventaria una palabra que nadie escribio."""
+        self.negocio('Panaderia La Paz')
+
+        data = self.get(text='pnaadeira', lat=MOCA_LAT, lng=MOCA_LNG)
+
+        self.assertIsNone(data['correccion'])
+        self.assertEqual(data['negocios'], [])
+
+    def test_no_corrige_palabras_cortas(self):
+        """Menos de cuatro letras no se corrigen («sol» contra «sal»)."""
+        self.negocio('Pan La Paz')
+
+        self.assertIsNone(self.get(text='saz')['correccion'])
+
+    def test_corrige_solo_el_token_malo(self):
+        """La frase corregida se ofrece entera, con lo bueno intacto."""
+        self.negocio('Panaderia La Paz')
+
+        data = self.get(text='panadeira paz')
+
+        self.assertEqual(data['correccion'], 'panaderia paz')
+
+    # ------------------------------------------------------------------
+    # Las otras salidas
+    # ------------------------------------------------------------------
+    def test_las_categorias_tambien_sugieren(self):
+        self.negocio('Panaderia La Paz')
+
+        data = self.get(text='pan')
+
+        self.assertEqual(
+            data['categorias'],
+            [{'id': self.category.id, 'texto': 'Panaderias'}],
+        )
+
+    def test_las_categorias_solo_activas(self):
+        Category.objects.create(name='Panaderia Vieja',
+                                slug='panaderia-vieja', is_active=False)
+        self.negocio('Panaderia La Paz')
+
+        data = self.get(text='pan')
+
+        self.assertEqual([c['texto'] for c in data['categorias']],
+                         ['Panaderias'])
+
+    def test_los_populares_se_ensenan_de_mas_a_menos_buscado(self):
+        hoy = timezone.localdate()
+        TerminoDia.objects.create(
+            fecha=hoy, termino='pan casero', busquedas=3)
+        TerminoDia.objects.create(
+            fecha=hoy, termino='panaderia', busquedas=9)
+        TerminoDia.objects.create(
+            fecha=hoy, termino='farmacia', busquedas=99)
+        TerminoDia.objects.create(
+            fecha=hoy - datetime.timedelta(days=90), termino='pan viejo',
+            busquedas=999)
+
+        data = self.get(text='pan')
+
+        # Los dos parecidos a «pan», del mas buscado al menos, y sin
+        # arrastrar ni el ajeno («farmacia») ni el caducado.
+        self.assertEqual(data['populares'], ['panaderia', 'pan casero'])
+
+    def test_los_populares_se_filtran_por_lo_tecleado(self):
+        TerminoDia.objects.create(
+            fecha=timezone.localdate(), termino='farmacia', busquedas=9)
+
+        self.assertEqual(self.get(text='pan')['populares'], [])
+
+    # ------------------------------------------------------------------
+    # El mismo filtro que el listado
+    # ------------------------------------------------------------------
+    def test_respeta_el_radio(self):
+        """A mas de 5 km del punto no se sugiere: si no saldra en la
+        busqueda tampoco, y ensenharlo seria mentir."""
+        self.negocio('Panaderia La Paz', lat=18.4861, lng=-69.9312)
+
+        data = self.get(text='pan', lat=MOCA_LAT, lng=MOCA_LNG)
+
+        self.assertEqual(data['negocios'], [])
+
+    def test_solo_lo_publicado(self):
+        """Una ficha borrador ni se busca ni se sugiere."""
+        self.negocio('Panaderia Cerrada', publicacion=self.borrador)
+
+        self.assertEqual(self.get(text='pan')['negocios'], [])
+
+    @override_settings(FASE1_PROVINCIAS=('Santiago',),
+                       FASE1_MUNICIPIOS=())
+    def test_tambien_recorta_por_fase(self):
+        """Moca (Espaillat) queda fuera de la fase pedida."""
+        self.negocio('Panaderia La Paz')
+
+        self.assertEqual(self.get(text='pan')['negocios'], [])
+
+    def test_no_cuenta_como_consulta(self):
+        """Es una llamada por tecla: si contara, el termino del
+        desplegable empaparia las metricas sin nadie haber buscado."""
+        self.negocio('Panaderia La Paz')
+
+        self.get(text='pan')
+
+        self.assertFalse(UsoDiario.objects.filter(evento='consulta'))
+        self.assertFalse(
+            TerminoDia.objects.filter(termino='pan').exists())

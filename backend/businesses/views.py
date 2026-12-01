@@ -1,8 +1,10 @@
+from datetime import timedelta
+
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models import Case, IntegerField, Q, Sum, Value, When
 from django.http import Http404
 from django.shortcuts import redirect
 from django.utils import timezone
@@ -24,12 +26,22 @@ from .geografia import (
 from .models import Anuncio, Business, Correction, SlugAntiguo, Pospuesto
 from business_locations.models import BusinessLocation
 from .serializers import AnuncioSerializer, AnuncioVideoSerializer, BusinessListSerializer, BusinessDetailSerializer, CorrectionCreateSerializer, CorrectionSerializer
+from .sugerencias import (
+    DIAS_POPULARES,
+    TOPE_NEGOCIOS,
+    TOPE_TERMINOS,
+    TOPE_VOCABULARIO,
+    categorias_que_casan,
+    corregir,
+    populares_que_casan,
+)
+from categories.models import Category
 
 # Las metricas de uso se cuentan dentro de la vista que ya atiende la
 # peticion (uso.models): aqui solo se le avisa. De ahi sale tambien el
 # radio con el que un punto se asigna a su municipio (la misma regla
 # que usa la web para mostrar el lugar).
-from uso.models import RADIO_LUGAR_KM, registrar
+from uso.models import RADIO_LUGAR_KM, TerminoDia, registrar
 
 # Se traen los nombres sueltos y no el modulo: la vista se llama
 # ``pendientes`` igual que el modulo, y dentro de la funcion el nombre
@@ -517,6 +529,86 @@ class BusinessViewSet(viewsets.ReadOnlyModelViewSet):
 
         serializer = BusinessListSerializer(result, many=True)
         return Response(serializer.data)
+
+    @action(detail=False, methods=['get'], url_path='sugerencias')
+    def sugerencias(self, request):
+        """Que enseñar mientras se teclea, y con que corregir una errata.
+
+        ``GET /api/businesses/sugerencias/?text=&lat=&lng=&radius=``
+
+        Cuatro cosas en UNA llamada, porque la barra las mezcla en el
+        mismo desplegable:
+
+        * ``negocios``: las fichas de la zona que ya casan con lo
+          tecleado (el mismo criterio tolerante del listado), para
+          enseñar el nombre de lo que va a salir;
+        * ``correccion``: la frase corregida cuando alguna palabra no
+          aparece en NINGUN nombre de la zona pero si su casi gemela
+          (ver ``sugerencias.corregir``). Es el «¿quisiste decir...?»
+          que hace visible algo que el buscador ya hacia pero nunca
+          contaba;
+        * ``categorias``: el mismo emparechamiento tolerante sobre el
+          catalogo;
+        * ``populares``: lo que mas se busca de lo parecido a lo
+          tecleado (``uso.TerminoDia``), la salida tipica cuando los
+          resultados vienen vacios.
+
+        NO se cuentan como consulta: es una llamada por tecla (con
+        retardo) y colaria el termino en las metricas aun sin que
+        nadie haya lanzado la busqueda.
+        """
+        params = request.query_params
+        texto = (params.get('text') or params.get('search') or '').strip()
+        if not texto:
+            return Response({'correccion': None, 'negocios': [],
+                             'categorias': [], 'populares': []})
+
+        # La base es la MISMA regla que el listado (publicado, sin
+        # pospuestos, de fase y dentro del radio) pero SIN el texto: el
+        # texto se aplica aqui aparte para poder mirar ademas el
+        # vocabulario de la zona aunque no case con nada.
+        qs = Business.objects.filter(
+            publication_status__slug='publicado',
+            pospuestos__isnull=True,
+        ).filter(geografia.q_fase())
+        lat = params.get('lat')
+        lng = params.get('lng')
+        if lat and lng:
+            qs = negocios_en_radio(
+                qs, lat, lng, parse_radio(params.get('radius')),
+            )
+
+        nombres = list(
+            qs.prefetch_related(None).values_list('name', flat=True)
+            [:TOPE_VOCABULARIO]
+        )
+        coinciden = list(
+            busqueda.filtrar_por_texto(qs, texto)
+            .values_list('name', 'slug')[:TOPE_NEGOCIOS]
+        )
+        categorias = list(
+            Category.objects.filter(is_active=True)
+            .values_list('id', 'name')[:TOPE_VOCABULARIO]
+        )
+        limite = timezone.localdate() - timedelta(days=DIAS_POPULARES)
+        terminos = list(
+            TerminoDia.objects.filter(fecha__gte=limite)
+            .values('termino')
+            .annotate(total=Sum('busquedas'))
+            .order_by('-total')
+            .values_list('termino', flat=True)[:TOPE_TERMINOS]
+        )
+
+        return Response({
+            'correccion': corregir(
+                texto, nombres + [nombre for _, nombre in categorias],
+            ),
+            'negocios': [
+                {'texto': nombre, 'slug': slug} for nombre, slug in coinciden
+            ],
+            'categorias': categorias_que_casan(texto, categorias),
+            'populares': populares_que_casan(texto, terminos),
+        })
 
 
 @api_view(['GET'])
