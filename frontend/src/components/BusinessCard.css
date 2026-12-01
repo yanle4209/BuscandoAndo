@@ -11,9 +11,10 @@
 .biz-card {
   position: relative;
   background: var(--surface);
-  /* Borde NEGRO en todas; el destacado lo pone verde (mas abajo). */
-  border: 1px solid #000;
-  border-radius: 6px;
+  /* Filete hairline del sistema Apple (rgba(0,0,0,0.08)) en vez de
+     borde negro: la separacion la da el filete fino, no el marco. */
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
   padding: 0;
   cursor: pointer;
   transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
@@ -26,21 +27,19 @@
 
 /* Hover: elevacion suave. Sin aro amarillo ni cambio de borde. */
 .biz-card:hover {
-  box-shadow:
-    0 1px 2px rgba(15, 28, 46, 0.06),
-    0 30px 50px -30px rgba(15, 28, 46, 0.55);
+  box-shadow: var(--shadow-lift);
   transform: translateY(-4px);
 }
 
-/* ===== DESTACADO: BORDE VERDE MAS GRUESO =====
+/* ===== DESTACADO: BORDE DE MARCA =====
    El destacado es el espacio de venta: se distingue por el color del
-   borde (verde de marca sobre el negro del resto) y por ocupar 1x2 en
-   la rejilla de resultados (Home.css). El grosor tambien: 5px sobre
-   los 1px del resto, para que destaque de los demas (peticion del
-   usuario; era 3px y lo subio a 5). Specificity doble para ganar
-   pase lo que pase el orden de hojas. */
+   borde (amarillo de marca sobre el filete neutro del resto) y por
+   ocupar 2x2 en la rejilla de resultados (Home.css). El grosor: 3px
+   sobre los 1px del resto, para que destaque de los demas (peticion
+   del usuario; era 5 con un var(--black) que NO existia, asi que el
+   borde ni se aplicaba). */
 .biz-card.biz-card--featured {
-  border: 5px solid var(--black);   /* Negro #ooo*/
+  border: 3px solid var(--yellow);
 }
 
 /* ===== IMAGEN (arriba, limpia) =====
@@ -52,7 +51,7 @@
   min-height: 170px;
   flex-shrink: 0;
   background: #f5f4ec;
-  border-radius: 5px 5px 0 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   overflow: hidden;
   border-bottom: 1px solid var(--border);
 }
@@ -111,36 +110,36 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   line-height: 1.25;
   color: var(--brown);
-  letter-spacing: 0.2px;
+  letter-spacing: -0.224px;
 }
 
 /* Categoria: etiqueta tipo directorio, debajo del nombre. */
 .biz-card__category {
   display: inline-block;
   align-self: flex-start;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: var(--weight-strong);
   letter-spacing: 1px;
   text-transform: uppercase;
   line-height: 1.2;
   color: var(--yellow-ink);
   background: rgba(251, 191, 36, 0.14);
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-pill);
 }
 
-/* Destacado: pastilla blanca con borde, texto dorado legible. */
+/* Destacado: pastilla blanca con filete, texto dorado legible. */
 .biz-card__badge {
   background: #ffffff;
-  border: 1px solid rgba(31, 26, 26, 0.15);
+  border: 1px solid var(--hairline);
   color: #8f6c14;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: var(--weight-strong);
   padding: 2px 7px;
-  border-radius: 5px;
+  border-radius: var(--radius-pill);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   flex-shrink: 0;
@@ -221,7 +220,7 @@
   padding: 7px 10px;
   background: rgba(251, 191, 36, 0.12);
   border: 1px solid rgba(251, 191, 36, 0.35);
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
 }
 
 .biz-card__phone svg {
@@ -231,9 +230,9 @@
 
 .biz-card__phone-nums {
   font-size: 14px;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   color: var(--brown);
-  letter-spacing: 0.3px;
+  letter-spacing: -0.224px;
   min-width: 0;
 }
 
@@ -261,19 +260,18 @@
   min-height: 34px;
   background: var(--yellow);
   border: 1px solid rgba(81, 62, 12, 0.18);
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   color: var(--brown);
   font-size: 11px;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.5px;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background 0.15s, box-shadow 0.15s;
+  transition: background 0.15s;
 }
 
 .biz-card__open:hover {
   background: #f5b301;
-  box-shadow: 0 2px 6px rgba(81, 62, 12, 0.2);
 }
 
 .biz-card__open:focus-visible {
@@ -294,11 +292,11 @@
 }
 
 .biz-card__status {
-  font-size: 10px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: var(--weight-strong);
   padding: 3px 10px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-pill);
   text-transform: uppercase;
   letter-spacing: 0.3px;
 }
@@ -317,14 +315,14 @@
   border: none;
   color: var(--brown);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: var(--weight-strong);
   text-transform: uppercase;
   letter-spacing: 0.3px;
   padding: 4px 10px;
   min-height: 26px;
-  border-radius: 4px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 .biz-card__fix:hover {

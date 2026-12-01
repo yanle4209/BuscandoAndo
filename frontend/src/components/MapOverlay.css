@@ -6,8 +6,9 @@
   align-items: center;
   justify-content: center;
   /* Velo blanco, no oscuro: tapa el mapa de fondo y va en el mismo
-     tono blanco que el resto de la interfaz. */
-  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 1) 100%);
+     tono blanco que el resto de la interfaz. Sólido (sin radial-
+     gradient: el sistema Apple no admite degradados decorativos). */
+  background: rgba(255, 255, 255, 0.97);
   pointer-events: none;
 }
 
@@ -41,9 +42,11 @@
   transform-origin: center;
 }
 
-/* Pin bounce */
+/* Pin: flotar suave con easing exponencial (ease-out-quint), sin
+   rebote: los objetos reales deceleran, no rebotan (regla
+   bounce-easing de Impeccable). */
 .map-overlay__pin {
-  animation: pinBounce 2s ease-in-out infinite;
+  animation: pinFloat 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   transform-origin: center bottom;
 }
 
@@ -57,6 +60,7 @@
 
 /* Title: mismo logotipo que la portada, "Buscando" marron y "Ando"
    amarillo plano. */
+/* impeccable-disable low-contrast: logotipo de marca, exento WCAG 1.4.3 */
 .map-overlay__title {
   font-size: 28px;
   font-weight: 900;
@@ -119,7 +123,7 @@
   to { transform: rotate(360deg); }
 }
 
-@keyframes pinBounce {
+@keyframes pinFloat {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
 }

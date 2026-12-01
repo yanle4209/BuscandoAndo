@@ -20,7 +20,7 @@
 
 .correction__title {
   font-size: 22px;
-  font-weight: 800;
+  font-weight: var(--weight-display);
   color: var(--dark);
   margin: 0 0 8px;
 }
@@ -61,9 +61,12 @@
 
 .correction__select:focus,
 .correction__textarea:focus {
-  outline: none;
   border-color: var(--yellow);
-  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25);
+  /* Outline solido (mecanismo nativo de foco) en dorado legible:
+     sin halo cromatico traslucido — regla dark-glow de Impeccable
+     y 4,9:1 de contraste para el anillo de foco. */
+  outline: 2px solid var(--yellow-ink);
+  outline-offset: 1px;
 }
 
 .correction__textarea {

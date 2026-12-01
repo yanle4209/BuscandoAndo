@@ -23,7 +23,7 @@ L.Icon.Default.mergeOptions({
 const YELLOW_ICON = L.divIcon({
   className: 'custom-marker',
   html: '<div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;">'
-    + '<div style="width:14px;height:14px;background:#FBBF24;border:2px solid #1f1a1a;border-radius:50%;box-shadow:0 0 6px rgba(251,191,36,0.5);"></div></div>',
+    + '<div style="width:14px;height:14px;background:#FBBF24;border:2px solid #1f1a1a;border-radius:50%;"></div></div>',
   iconSize: [24, 24],
   iconAnchor: [12, 12],
 });
@@ -31,7 +31,7 @@ const YELLOW_ICON = L.divIcon({
 const SELECTED_ICON = L.divIcon({
   className: 'custom-marker',
   html: '<div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;">'
-    + '<div style="width:20px;height:20px;background:#FBBF24;border:3px solid #fff;border-radius:50%;box-shadow:0 0 12px rgba(251,191,36,0.7);"></div></div>',
+    + '<div style="width:20px;height:20px;background:#FBBF24;border:3px solid #fff;border-radius:50%;"></div></div>',
   iconSize: [24, 24],
   iconAnchor: [12, 12],
 });
@@ -39,7 +39,7 @@ const SELECTED_ICON = L.divIcon({
 const USER_ICON = L.divIcon({
   className: 'custom-marker',
   html: '<div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;">'
-    + '<div style="width:12px;height:12px;background:#4285f4;border:2px solid #fff;border-radius:50%;box-shadow:0 0 8px rgba(66,133,244,0.6);"></div></div>',
+    + '<div style="width:12px;height:12px;background:#4285f4;border:2px solid #fff;border-radius:50%;"></div></div>',
   iconSize: [24, 24],
   iconAnchor: [12, 12],
 });

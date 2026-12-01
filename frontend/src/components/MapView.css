@@ -52,3 +52,9 @@
   color: var(--ink-soft);
   background: rgba(255, 255, 255, 0.96);
 }
+
+/* Atribucion de Leaflet: con su padding por defecto el texto quedaba
+   pegado al borde de la caja (regla cramped-padding de Impeccable). */
+.leaflet-control-attribution {
+  padding: 8px 10px;
+}

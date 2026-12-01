@@ -135,7 +135,7 @@
 
 .modal-name {
   font-size: 26px;
-  font-weight: 800;
+  font-weight: var(--weight-display);
   color: #a67e18;
   line-height: 1.2;
   margin: 0;
@@ -245,7 +245,7 @@
 .modal-info-value {
   font-size: 14px;
   color: #302c28;
-  font-weight: 500;
+  font-weight: var(--weight-strong);
   line-height: 1.4;
 }
 

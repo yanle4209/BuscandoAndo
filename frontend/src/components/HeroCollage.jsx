@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../api/axios';
+import SplitText from './reactbits/SplitText';
+import DotGrid from './reactbits/DotGrid';
 import './HeroCollage.css';
 
 // R1.3: mismo radio fijo de 5 km que el resto del buscador.
@@ -63,13 +65,45 @@ export default function HeroCollage({ punto, lugar, onOpen, onVerTodos }) {
 
   return (
     <section className="hero-collage" aria-label="Negocios destacados">
+      {/* Fondo animado (React Bits DotGrid): puntos de la marca que
+          reaccionan al puntero. Detras de todo (z-index 0) y con
+          pointer-events:none — NUNCA tapa ni intercepta el contenido.
+          Internamente respeta prefers-reduced-motion. */}
+      <div className="hero-collage__bg" aria-hidden="true">
+        <DotGrid
+          dotSize={4}
+          gap={20}
+          baseColor="#e6e1cd"
+          activeColor="#FBBF24"
+          opacity={0.85}
+          proximity={130}
+          strength={0.7}
+          glow={0.25}
+          clickShock={false}
+        />
+      </div>
+
       <div className="hero-collage__copy">
         <span className="hero-collage__kicker">
           {lugar ? `Destacados en ${lugar}` : 'Destacados cerca de ti'}
         </span>
-        <h2 className="hero-collage__title">
+        {/* Titular animado letra por letra (React Bits SplitText):
+            entra al cargar la pagina, con prefers-reduced-motion
+            respetado (el componente no anima y muestra el texto ya). */}
+        <SplitText
+          tag="h2"
+          text="Negocios que destacan en tu zona"
+          className="hero-collage__title"
+          trigger="load"
+          effect="rise"
+          splitType="chars"
+          delay={38}
+          duration={0.9}
+          staggerFrom="start"
+          textAlign="left"
+        >
           Negocios que <em>destacan</em> en tu zona
-        </h2>
+        </SplitText>
         <p className="hero-collage__lede">
           Una muestra de lo que hay a menos de 5 km. Abre una ficha para
           ver sus datos, horarios y ubicación.

@@ -43,10 +43,19 @@
   --surface-2: #ffffff;     /* mismo tono que el resto; lo separa el borde */
   --border: #e2e1c9;
   --border-strong: #d4d3b6;
-  --radius: 14px;
+  /* Filete del sistema Apple (hairline): 1px a negrito muy bajo
+     alpha. Sustituye a los bordes duros (negro puro) de las tarjetas:
+     en Apple la elevacion la da el cambio de superficie, no el borde. */
+  --hairline: rgba(0, 0, 0, 0.08);
+  /* Escala de radios del DESIGN.md (rounded): sm 8 / lg 18 / pill. */
+  --radius: 18px;
   --radius-sm: 8px;
-  --shadow: 0 1px 2px rgba(31, 26, 26, 0.05), 0 10px 26px rgba(31, 26, 26, 0.06);
-  --shadow-lift: 0 2px 6px rgba(31, 26, 26, 0.07), 0 18px 36px rgba(31, 26, 26, 0.10);
+  --radius-pill: 9999px;
+  /* Sombras minimas: el sistema Apple no da sombra al chrome (solo a
+     imagenes de producto). Aqui la sombra se usa con mano muy ligera
+     y nunca en titulares ni en secciones. */
+  --shadow: 0 1px 2px rgba(31, 26, 26, 0.04);
+  --shadow-lift: 0 2px 6px rgba(31, 26, 26, 0.05), 0 12px 28px rgba(31, 26, 26, 0.07);
 
   /* --- nombres viejos, por si algun CSS suelto sigue usandolos:
          --dark ya NO es un fondo, es tinta; --white ya NO es texto. --- */
@@ -55,7 +64,21 @@
   --white: #ffffff;
   --white-pure: #ffffff;
 
-  --font: 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Pila del sistema Apple (DESIGN.md): SF Pro primero (se resuelve
+     en la fuente del sistema en macOS/iOS/Safari), luego el stack
+     abierto recomendado por el propio DESIGN.md para fuera de Apple
+     (system-ui / -apple-system / BlinkMacSystemFont) y, como ultimo
+     sustituto, Inter. Nada de 'Segoe UI' primero: esa era la pila
+     generica que delataba el frontend. */
+  --font: "SF Pro Text", -apple-system, BlinkMacSystemFont, system-ui,
+    "Segoe UI", "Inter", Roboto, sans-serif;
+  /* Titulares: SF Pro Display (misma familia, otra instancia). */
+  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont,
+    system-ui, "Segoe UI", "Inter", Roboto, sans-serif;
+  /* Escala de pesos Apple: 300 / 400 / 600 / 700. El 500 no existe
+     y los titulares van SIEMPRE en 600 (no 700/800/900). */
+  --weight-display: 600;
+  --weight-strong: 600;
 }
 
 html, body, #root {
@@ -67,7 +90,20 @@ body {
   font-family: var(--font);
   background: var(--bg);
   color: var(--ink);
-  line-height: 1.5;
+  /* Ritmo editorial Apple: 1.47 para cuerpo (DESIGN.md body). */
+  line-height: 1.47;
+  /* Corte de parrafos inteligente: evita palabras huerfanas en la
+     ultima linea (regla straggler de Impeccable). */
+  text-wrap: pretty;
+}
+
+/* Micro-interaccion del sistema Apple: TODO boton se encoge a
+   scale(0.95) al pulsarlo. Es la unica senal de "pulsado" del
+   sistema (sin cambios de color ni sombras). Se usa la propiedad
+   individual `scale` (no `transform`) para no pisar los desplazamientos
+   propios de botones posicionados, como .contact-link. */
+button:active:not(:disabled) {
+  scale: 0.95;
 }
 
 a {

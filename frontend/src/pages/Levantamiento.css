@@ -84,6 +84,16 @@
   padding-bottom: 4px;
 }
 
+/* El eyebrow va en la MISMA linea que el titulo (badge inline, no un
+   bloque propio encima del heading — regla kicker-above-heading de
+   Impeccable): las palabras no cambian, solo su sitio. */
+.lev-top > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .lev-top-eyebrow {
   font-size: 11px;
   letter-spacing: 0.14em;
@@ -217,8 +227,10 @@
   color: var(--ink-soft);
   line-height: 1.4;
   background: rgba(251, 191, 36, 0.12);
-  border-left: 3px solid var(--yellow);
-  border-radius: 6px;
+  /* Filete completo (no barra lateral): la distincion la da el tinte
+     de fondo, no un filo a un lado de la caja redondeada. */
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: var(--radius-sm);
   padding: 8px 10px;
   margin-bottom: 8px;
 }
@@ -346,7 +358,7 @@
    pero aquí es un tinte de fondo, no un texto. */
 .lev-falta-marca {
   margin-left: 7px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -808,7 +820,7 @@
 }
 
 .lev-obligatorio-marca {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   background: var(--yellow);
@@ -826,9 +838,10 @@
 
 .lev-fichas li {
   background: var(--surface);
+  /* Filete completo uniforme (sin barra lateral en caja redondeada):
+     el color lo pinta la clase de estado de la ficha. */
   border: 1px solid var(--border);
-  border-left: 3px solid var(--border-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -938,8 +951,9 @@
 .lev-fichas li.lev-ficha--hecha .lev-ficha-falta { font-weight: 600; }
 
 .lev-fichas li.lev-ficha--activa {
-  border-left-color: var(--yellow);
-  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45);
+  /* Filete completo de marca en vez de aro luminoso cromatico
+     (regla dark-glow de Impeccable): la elevacion la da el borde. */
+  border-color: var(--yellow);
 }
 
 .lev-ficha-estado.hecha {
@@ -993,7 +1007,7 @@
 
 .lev-fichas li.lev-ficha--pospuesto .lev-ficha-nombre {
   color: var(--ink-soft);
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .lev-ficha-estado.pospuesto {

@@ -1,0 +1,7 @@
+Los componentes SplitText.jsx y DotGrid.jsx/DotGrid.css de este directorio
+son copiados y adaptados de React Bits (https://reactbits.dev), obra de
+David Haz, bajo licencia "MIT + Commons Clause" (LICENSE.md del repositorio
+github.com/DavidHDev/react-bits).
+
+Se usan como parte de una aplicacion web (permitido por la licencia); no se
+revenden ni se redistribuyen por separado.

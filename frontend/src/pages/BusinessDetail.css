@@ -70,7 +70,7 @@
 /* ===== NOMBRE (debajo de la imagen, como título) ===== */
 .detail-name {
   font-size: 28px;
-  font-weight: 800;
+  font-weight: var(--weight-display);
   color: var(--brown);
   margin-bottom: 10px;
   letter-spacing: 0.5px;
@@ -163,7 +163,7 @@
 
 .detail-phone-nums {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   color: var(--brown);
   letter-spacing: 0.5px;
 }
@@ -188,7 +188,7 @@
 
 .detail-section h2 {
   font-size: 13px;
-  font-weight: 800;
+  font-weight: var(--weight-strong);
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--yellow-ink);

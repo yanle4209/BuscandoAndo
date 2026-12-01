@@ -1,10 +1,12 @@
 /* ===== HERO CON COLLAGE (portada tras elegir municipio/GPS) =====
-   Estructura y efectos calcados del grid de referencia (CSS Hero Photo
-   Collage Grid): copy a la izquierda, collage 3x3 a la derecha, velo
-   degradado, pastilla de categoria arriba a la derecha y etiqueta abajo.
-   La paleta es la nuestra: marron, amarillo y tinta. */
+   Estructura del grid de referencia (copy a la izquierda, collage a la
+   derecha) reinterpretada con el sistema del DESIGN.md de Apple:
+   titular en 600 con tracking negativo, botones pill, filetes finos y
+   sin degradados decorativos. La paleta sigue siendo la nuestra:
+   marron, amarillo y tinta. */
 
 .hero-collage {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: clamp(24px, 3.4vw, 56px);
@@ -13,10 +15,27 @@
   max-width: 1280px;
   margin: 0 auto;
   padding: clamp(24px, 4vw, 48px) 24px;
+  /* El fondo animado (react-bits) vive dentro de la seccion; el copy
+     y el collage quedan por encima con sus propios z-index. */
+  isolation: isolate;
+}
+
+/* ===== FONDO ANIMADO (React Bits DotGrid) =====
+   Ocupa toda la seccion por detras (z-index 0) y no recibe eventos:
+   el contenido (copy y collage, z-index 1) queda siempre por encima
+   y clicable. Sin el, el canvas cubriria la seccion. */
+.hero-collage__bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 /* ===== COPY ===== */
 .hero-collage__copy {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -27,11 +46,11 @@
   display: inline-block;
   width: fit-content;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(251, 191, 36, 0.18);
   color: var(--brown);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
@@ -39,19 +58,24 @@
 .hero-collage__title {
   margin: 0;
   color: var(--brown);
+  font-family: var(--font-display);
   font-size: clamp(2rem, 3.6vw, 3.2rem);
-  font-weight: 900;
-  line-height: 1.03;
-  letter-spacing: -0.03em;
+  /* Titular Apple: 600, jamas 900 (DESIGN.md: weight 600 para
+     headlines; la escala es 300/400/600/700). */
+  font-weight: var(--weight-display);
+  line-height: 1.07;
+  /* Tracking negativo contenido: -0.015em reproduce el "Apple tight"
+     sin llegar al -0.03em apretado del rediseño anterior. */
+  letter-spacing: -0.015em;
 }
 
-/* El acento en serif italica, como en la referencia, pero con el
-   dorado legible de la marca (--yellow-ink). */
+/* El acento en la palabra clave: italica de la MISMA familia (sin
+   mezclar serif dentro de un titular sans — un solo sistema
+   tipografico, como en el DESIGN.md), en dorado legible de marca. */
 .hero-collage__title em {
   color: var(--yellow-ink);
-  font-family: Georgia, "Times New Roman", serif;
   font-style: italic;
-  font-weight: 700;
+  font-weight: var(--weight-display);
 }
 
 .hero-collage__lede {
@@ -59,7 +83,7 @@
   margin: 0;
   color: var(--ink-soft);
   font-size: clamp(0.95rem, 1.1vw, 1.05rem);
-  line-height: 1.55;
+  line-height: 1.47;
 }
 
 .hero-collage__actions {
@@ -70,23 +94,24 @@
   margin-top: 6px;
 }
 
+/* CTA primario: PILL de marca (rounded.pill del DESIGN.md), el mismo
+   grammatical que el buscador y los chips. */
 .hero-collage__cta {
-  padding: 13px 22px;
+  padding: 11px 22px;
   background: var(--brown);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
   color: #fff;
   font-family: var(--font);
   font-size: 0.95rem;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   cursor: pointer;
-  transition: transform 0.2s, background 0.2s, color 0.2s;
+  transition: background 0.2s, color 0.2s;
 }
 
 .hero-collage__cta:hover {
   background: var(--yellow);
   color: var(--ink);
-  transform: translateY(-2px);
 }
 
 .hero-collage__cta:focus-visible {
@@ -102,6 +127,8 @@
 
 /* ===== COLLAGE ===== */
 .hero-collage__grid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
@@ -119,13 +146,12 @@
   background-position: center;
   background-size: cover;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius);
   overflow: hidden;
   isolation: isolate;
   text-align: left;
   font-family: var(--font);
   cursor: pointer;
-  /* Mismo lenguaje que el CTA de la referencia: elevacion corta. */
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -176,36 +202,38 @@
   grid-row: 3 / span 1;
 }
 
-/* Sin foto: degradado de marca, distinto por hueco para que el collage
-   no se vea plano. */
+/* Sin foto: superficie SOLIDA de marca por hueco (sin degradados
+   decorativos: el DESIGN.md no admite gradients de fondo; la
+   variacion la dan los tonos planos de la propia paleta). */
 .hero-collage__tile--sin-foto,
 .hero-collage__tile--vacio {
-  background-image: linear-gradient(135deg, #6b5110, var(--ink));
+  background-image: none;
+  background-color: var(--brown);
 }
 
 .hero-collage__tile--1.hero-collage__tile--sin-foto,
 .hero-collage__tile--1.hero-collage__tile--vacio {
-  background-image: linear-gradient(135deg, #513e0c, #1f1a1a);
+  background-color: #513e0c;
 }
 
 .hero-collage__tile--2.hero-collage__tile--sin-foto,
 .hero-collage__tile--2.hero-collage__tile--vacio {
-  background-image: linear-gradient(135deg, #a16207, #513e0c);
+  background-color: #8f6c14;
 }
 
 .hero-collage__tile--3.hero-collage__tile--sin-foto,
 .hero-collage__tile--3.hero-collage__tile--vacio {
-  background-image: linear-gradient(135deg, #ca8a04, #78350f);
+  background-color: #a67e18;
 }
 
 .hero-collage__tile--4.hero-collage__tile--sin-foto,
 .hero-collage__tile--4.hero-collage__tile--vacio {
-  background-image: linear-gradient(135deg, #1a512d, #1f1a1a);
+  background-color: #1a512d;
 }
 
 .hero-collage__tile--5.hero-collage__tile--sin-foto,
 .hero-collage__tile--5.hero-collage__tile--vacio {
-  background-image: linear-gradient(135deg, #8f6c14, #513e0c);
+  background-color: #6b5110;
 }
 
 /* Pastilla de categoria: misma forma que la de la referencia. */
@@ -220,7 +248,7 @@
   background: rgba(255, 255, 255, 0.92);
   border-radius: 999px;
   color: var(--brown);
-  font-size: 0.62rem;
+  font-size: 0.69rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -236,7 +264,7 @@
   overflow: hidden;
   color: #fff;
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   letter-spacing: -0.005em;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
@@ -256,7 +284,7 @@
   padding: 32px;
   background: var(--surface);
   border: 1px dashed var(--border-strong);
-  border-radius: 14px;
+  border-radius: var(--radius);
   color: var(--ink-soft);
   text-align: center;
 }
@@ -264,6 +292,7 @@
 .hero-collage__vacio strong {
   color: var(--brown);
   font-size: 1.05rem;
+  font-weight: var(--weight-strong);
 }
 
 .hero-collage__tile--cargando {
@@ -324,7 +353,7 @@
 
   .hero-collage__tile {
     padding: 9px;
-    border-radius: 12px;
+    border-radius: var(--radius);
   }
 
   .hero-collage__label {
