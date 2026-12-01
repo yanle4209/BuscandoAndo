@@ -9,6 +9,9 @@
 
     // ========== MAPA LEAFLET ==========
     function initMap() {
+        // Idempotente: nunca duplicar el mapa, aunque se llame dos veces.
+        if (document.getElementById('business-map')) return;
+
         const prefix = 'id_location-0-';
         const latField = document.getElementById(prefix + 'latitude');
         const lngField = document.getElementById(prefix + 'longitude');
@@ -27,19 +30,19 @@
         
         const mapTitle = document.createElement('h2');
         mapTitle.textContent = 'Mapa de Ubicacion';
-        mapTitle.style.cssText = 'margin: 0 0 10px 0; font-size: 14px; color: #8f6c14;';
+        mapTitle.style.cssText = 'margin: 0 0 10px 0; font-size: 14px; color: var(--yellow-ink);';
         mapSection.appendChild(mapTitle);
         
         const mapDiv = document.createElement('div');
         mapDiv.id = 'business-map';
-        mapDiv.style.cssText = 'width: 100%; height: 400px; margin: 10px 0; border: 2px solid #FBBF24; border-radius: 6px; z-index: 1; background: #ffffff;';
+        mapDiv.style.cssText = 'width: 100%; height: 400px; margin: 10px 0; border: 2px solid var(--yellow); border-radius: 18px; z-index: 1; background: var(--white-pure);';
         mapSection.appendChild(mapDiv);
 
         const searchBtn = document.createElement('button');
         searchBtn.type = 'button';
         searchBtn.textContent = '📍 Buscar dirección en mapa';
         searchBtn.className = 'button';
-        searchBtn.style.cssText = 'margin: 5px 0; background: #ffffff; color: #1f1a1a; border: 2px solid #FBBF24; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s;';
+        searchBtn.style.cssText = 'margin: 5px 0; background: var(--white-pure); color: var(--ink); border: 2px solid var(--yellow); padding: 6px 12px; border-radius: 9999px; cursor: pointer; font-weight: 600; transition: all 0.2s;';
         mapSection.appendChild(searchBtn);
         
         // Insertar ANTES del inline de ubicación
@@ -204,6 +207,11 @@
         const postalField = document.getElementById(prefix + 'postal_code');
         if (!postalField) return;
 
+        // Idempotente: un segundo arrancar() no debe añadir otro listener
+        // (cada ejecución dispararía dos peticiones a Nominatim).
+        if (postalField.dataset.baPostalInit === '1') return;
+        postalField.dataset.baPostalInit = '1';
+
         postalField.addEventListener('blur', function() {
             const code = postalField.value.trim();
             if (!code || code.length < 4) return;
@@ -260,6 +268,9 @@
         const opStatusField = document.getElementById('id_operational_status');
         if (!opStatusField) return;
 
+        // Idempotente: no duplicar el botón si arrancar() corre dos veces.
+        if (opStatusField.parentNode.querySelector('.ba-autodetect-estado')) return;
+
         // Buscar "Cerrado Permanente"
         let cerradoPermanenteValue = '';
         for (let i = 0; i < opStatusField.options.length; i++) {
@@ -271,8 +282,9 @@
 
         const detectBtn = document.createElement('button');
         detectBtn.type = 'button';
+        detectBtn.className = 'ba-autodetect-estado';
         detectBtn.textContent = '🔄 Auto-detectar estado según horarios';
-        detectBtn.style.cssText = 'margin: 5px 0; background: #ffffff; color: #1f1a1a; border: 2px solid #FBBF24; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 13px; transition: all 0.2s;';
+        detectBtn.style.cssText = 'margin: 5px 0; background: var(--white-pure); color: var(--ink); border: 2px solid var(--yellow); padding: 6px 12px; border-radius: 9999px; cursor: pointer; font-weight: 600; font-size: 14px; transition: all 0.2s;';
 
         opStatusField.parentNode.insertBefore(detectBtn, opStatusField.nextSibling);
 
@@ -393,7 +405,7 @@
             copyBtn.textContent = '📋';
             copyBtn.title = 'Copiar horario de otro día';
             copyBtn.className = 'copy-hours-btn';
-            copyBtn.style.cssText = 'background: #ffffff; color: #1f1a1a; border: 2px solid #FBBF24; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 14px; transition: all 0.2s;';
+            copyBtn.style.cssText = 'background: var(--white-pure); color: var(--ink); border: 2px solid var(--yellow); padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 14px; transition: all 0.2s;';
 
             copyBtn.addEventListener('click', function(e) {
                 e.preventDefault();
@@ -433,11 +445,11 @@
                 overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:10000;display:flex;align-items:center;justify-content:center;';
 
                 const popup = document.createElement('div');
-                popup.style.cssText = 'background:#ffffff;border:2px solid #FBBF24;border-radius:10px;padding:20px;min-width:280px;color:#1f1a1a;box-shadow:0 18px 40px rgba(31,26,26,0.25);';
+                popup.style.cssText = 'background:var(--white-pure);border:2px solid var(--yellow);border-radius: 18px;padding:20px;min-width:280px;color:var(--ink);box-shadow:0 18px 40px rgba(31,26,26,0.25);';
 
                 const title = document.createElement('h3');
                 title.textContent = 'Copiar horario de:';
-                title.style.cssText = 'margin:0 0 12px 0;color:#8f6c14;font-size:16px;';
+                title.style.cssText = 'margin:0 0 12px 0;color:var(--yellow-ink);font-size: 17px;';
                 popup.appendChild(title);
 
                 options.forEach(function(opt) {
@@ -445,10 +457,10 @@
                     btn.type = 'button';
                     const timeInfo = opt.closed ? 'Cerrado' : (opt.holiday ? 'Fiesta' : (opt.open + ' - ' + opt.close));
                     btn.textContent = opt.day + ' (' + timeInfo + ')';
-                    btn.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 14px;margin-bottom:6px;background:#ffffff;color:#1f1a1a;border:1px solid #d4d3b6;border-radius:6px;cursor:pointer;font-size:14px;transition:all 0.2s;';
+                    btn.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 14px;margin-bottom:6px;background:#ffffff;color:var(--ink);border:1px solid var(--border-strong);border-radius:8px;cursor:pointer;font-size:14px;transition:all 0.2s;';
 
-                    btn.addEventListener('mouseenter', function() { btn.style.borderColor = '#FBBF24'; btn.style.boxShadow = '0 0 0 3px rgba(251,191,36,0.28)'; });
-                    btn.addEventListener('mouseleave', function() { btn.style.borderColor = '#d4d3b6'; btn.style.boxShadow = 'none'; });
+                    btn.addEventListener('mouseenter', function() { btn.style.borderColor = 'var(--yellow)'; btn.style.outline = '2px solid var(--yellow-ink)'; btn.style.outlineOffset = '1px'; });
+                    btn.addEventListener('mouseleave', function() { btn.style.borderColor = 'var(--border-strong)'; btn.style.outline = 'none'; });
 
                     btn.addEventListener('click', function() {
                         const openTime = row.querySelector('input[name$="-open_time"]');
@@ -470,7 +482,7 @@
                 const cancelBtn = document.createElement('button');
                 cancelBtn.type = 'button';
                 cancelBtn.textContent = 'Cancelar';
-                cancelBtn.style.cssText = 'display:block;width:100%;padding:8px;margin-top:8px;background:transparent;color:#5b564d;border:1px solid #d4d3b6;border-radius:6px;cursor:pointer;font-size:13px;transition:all 0.2s;';
+                cancelBtn.style.cssText = 'display:block;width:100%;padding:8px;margin-top:8px;background:transparent;color:var(--ink-soft);border:1px solid var(--border-strong);border-radius:8px;cursor:pointer;font-size: 14px;transition:all 0.2s;';
                 cancelBtn.addEventListener('click', function() { overlay.remove(); });
                 popup.appendChild(cancelBtn);
 
@@ -499,6 +511,9 @@
             }
         }
         if (!hoursGroup) return;
+
+        // Idempotente: si arrancar() corre dos veces no duplicamos el botón.
+        if (hoursGroup.querySelector('.ba-detect-fiestas')) return;
 
         // Feriados fijos de RD (mes, día)
         var HOLIDAYS = [
@@ -572,10 +587,11 @@
 
         var detectBtn = document.createElement('button');
         detectBtn.type = 'button';
+        detectBtn.className = 'ba-detect-fiestas';
         detectBtn.textContent = '🎉 Detectar fiestas de esta semana';
-        detectBtn.style.cssText = 'margin: 8px 0 4px; background: #ffffff; color: #1f1a1a; border: 2px solid #FBBF24; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; transition: all 0.2s;';
-        detectBtn.addEventListener('mouseenter', function() { detectBtn.style.borderColor = '#8f6c14'; detectBtn.style.boxShadow = '0 0 0 3px rgba(251,191,36,0.28)'; });
-        detectBtn.addEventListener('mouseleave', function() { detectBtn.style.borderColor = '#FBBF24'; detectBtn.style.boxShadow = 'none'; });
+        detectBtn.style.cssText = 'margin: 8px 0 4px; background: var(--white-pure); color: var(--ink); border: 2px solid var(--yellow); padding: 6px 12px; border-radius: 9999px; cursor: pointer; font-weight: 600; font-size: 12px; transition: all 0.2s;';
+        detectBtn.addEventListener('mouseenter', function() { detectBtn.style.borderColor = 'var(--yellow-ink)'; detectBtn.style.outline = '2px solid var(--yellow-ink)'; detectBtn.style.outlineOffset = '1px'; });
+        detectBtn.addEventListener('mouseleave', function() { detectBtn.style.borderColor = 'var(--yellow)'; detectBtn.style.outline = 'none'; });
         detectBtn.addEventListener('click', function(e) { e.preventDefault(); checkHolidays(); });
 
         // Insertar el botón después del título del inline
@@ -594,8 +610,11 @@
     // pagina actual; si Turbo lo inyecto en mitad de una sesion,
     // DOMContentLoaded no llego y ese turbo:load SI hay que atender.
     var yaCargoElDom = false;
+    var yaArranco = false;
 
     function arrancar() {
+        if (yaArranco) return;
+        yaArranco = true;
         initMap();
         initPostalCode();
         initOperationalStatus();
@@ -617,7 +636,11 @@
 
     if (typeof django !== 'undefined' && django.jQuery) {
         django.jQuery(document).on('formset:added', function() {
-            setTimeout(initMap, 200);
+            setTimeout(function() {
+                if (!document.getElementById('business-map')) {
+                    initMap();
+                }
+            }, 200);
         });
     }
 })();
