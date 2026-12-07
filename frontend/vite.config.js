@@ -1,9 +1,15 @@
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    // Alias `@/` → `src/` para los componentes que instala shadcn
+    // (ver components.json). Regex para no capturar otros paquetes.
+    alias: [{ find: /^@\//, replacement: `${fileURLToPath(new URL('./src', import.meta.url))}/` }],
+  },
   server: {
     port: 5173,
     proxy: {
